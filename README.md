@@ -2,6 +2,8 @@
 
 云中继从同一个 HTTPS 服务收发跨设备事件。其他设备上的 Codex 可用 Codex Bridge 附带的汇报程序发来进度和结果。AstrBot 按主题把事件交给相应插件处理。
 
+[云端中继程序](https://github.com/1972124398/astrbot-cloud-relay) · [Codex Bridge](https://github.com/1972124398/astrbot_plugin_codex_bridge)
+
 ## 首次接入
 
 1. 在目标 AstrBot 4.29.4+ 的插件页从 ZIP 安装「云中继」，并将 Codex Bridge 更新到 2.8.0 或更高版本。
