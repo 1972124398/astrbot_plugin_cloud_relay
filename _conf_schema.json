@@ -17,10 +17,19 @@
     "default": "",
     "hint": "其他插件通过本插件的 publish_cloud_event 发消息时填写。"
   },
+  "devices": {
+    "description": "远程 Codex 设备",
+    "type": "list",
+    "default": [],
+    "hint": "每项填写「设备发布凭据名 设备收件箱 [显示名]」。设备名称必须和发布回执的云端身份一致。"
+  },
   "routes": {
     "description": "消息路由",
     "type": "list",
-    "default": ["codex.report astrbot_plugin_codex_bridge"],
+    "default": [
+      "codex.report astrbot_plugin_codex_bridge",
+      "codex.task.update astrbot_plugin_codex_bridge"
+    ],
     "hint": "每项填写「主题 插件名 [AstrBot 会话]」。Codex 路由省略会话时，使用 /codex_bind 绑定的私聊。"
   },
   "ignore_sources": {

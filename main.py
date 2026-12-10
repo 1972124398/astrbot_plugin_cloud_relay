@@ -62,6 +62,7 @@ class CloudRelay(Star):
         self.http = None
         self.db = None
         self.worker = None
+        self.device_routes = {}
 
     async def initialize(self):
         url = str(self.config.get("url", "")).strip()
@@ -71,6 +72,9 @@ class CloudRelay(Star):
         self.consumer_key = str(self.config.get("consumer_key", "")).strip()
         self.publisher_key = str(self.config.get("publisher_key", "")).strip()
         self.routes = parse_routes(self.config.get("routes", []))
+        if self.routes.get("codex.report", ("",))[0] == "astrbot_plugin_codex_bridge":
+            self.routes.setdefault("codex.task.update", self.routes["codex.report"])
+        self.device_routes = self.parse_devices(self.config.get("devices", []))
         self.ignored = frozenset(self.config.get("ignore_sources", []))
         self.interval = max(1, min(300, int(self.config.get("poll_seconds", 3))))
         if self.consumer_key:
@@ -86,6 +90,36 @@ class CloudRelay(Star):
         self.http = ClientSession(timeout=ClientTimeout(total=20))
         if self.consumer_key:
             self.worker = asyncio.create_task(self.run(), name="astrbot-cloud-relay")
+
+    @staticmethod
+    def parse_devices(items):
+        result = {}
+        inboxes = set()
+        for item in items:
+            fields = item.split(maxsplit=2) if isinstance(item, str) else []
+            if (
+                len(fields) < 2
+                or not IDENTIFIER.fullmatch(fields[0])
+                or not IDENTIFIER.fullmatch(fields[1])
+                or fields[0] == "local"
+            ):
+                raise ValueError("设备格式为「设备名 云端收件箱 [显示名]」。")
+            if fields[0] in result or fields[1] in inboxes:
+                raise ValueError("设备发布凭据名和设备收件箱都必须唯一。")
+            inboxes.add(fields[1])
+            result[fields[0]] = {
+                "inbox": fields[1],
+                "label": fields[2] if len(fields) == 3 else fields[0],
+            }
+        return result
+
+    def device_destination(self, device):
+        routes = self.device_routes or self.parse_devices(
+            self.config.get("devices", [])
+        )
+        if device not in routes:
+            raise ValueError(f"未配置云端 Codex 设备：{device}")
+        return routes[device]["inbox"]
 
     async def terminate(self):
         if self.worker:
@@ -111,15 +145,22 @@ class CloudRelay(Star):
                 raise ClientError(f"HTTP {response.status}")
             return await response.json()
 
-    async def publish_cloud_event(self, topic, event_id, payload):
+    async def publish_cloud_event(self, topic, event_id, payload, destination=""):
         """Publish structured JSON using this installation's publisher credential."""
         if not self.http or not self.publisher_key:
             raise RuntimeError("未启用云端发布凭据。")
+        packet = {"topic": topic, "event_id": event_id, "payload": payload}
+        if destination:
+            if not isinstance(destination, str) or not IDENTIFIER.fullmatch(
+                destination
+            ):
+                raise ValueError("无效的目标收件箱。")
+            packet["destination"] = destination
         return await self.request(
             "POST",
             "/v1/events",
             self.publisher_key,
-            json={"topic": topic, "event_id": event_id, "payload": payload},
+            json=packet,
         )
 
     async def deliver(self, event):
