@@ -1,0 +1,37 @@
+{
+  "url": {
+    "description": "云中继地址",
+    "type": "string",
+    "default": "",
+    "hint": "填写 HTTPS 入口，保留 /cloud-relay 路径。"
+  },
+  "consumer_key": {
+    "description": "收件凭据",
+    "type": "string",
+    "default": "",
+    "hint": "填云端 add-client --consume 签发的凭据。一个收件箱配置一个 AstrBot 消费端。"
+  },
+  "publisher_key": {
+    "description": "发布凭据",
+    "type": "string",
+    "default": "",
+    "hint": "其他插件通过本插件的 publish_cloud_event 发消息时填写。"
+  },
+  "routes": {
+    "description": "消息路由",
+    "type": "list",
+    "default": ["codex.report astrbot_plugin_codex_bridge"],
+    "hint": "每项填写「主题 插件名 [AstrBot 会话]」。Codex 路由省略会话时，使用 /codex_bind 绑定的私聊。"
+  },
+  "ignore_sources": {
+    "description": "已从本地收到的发布端",
+    "type": "list",
+    "default": [],
+    "hint": "填云端 add-client 的发布端名称。一台 AstrBot 同时收到本机 Codex 和它的云端副本时，把本机发布端加到此处。"
+  },
+  "poll_seconds": {
+    "description": "收件轮询间隔（秒）",
+    "type": "int",
+    "default": 3
+  }
+}
