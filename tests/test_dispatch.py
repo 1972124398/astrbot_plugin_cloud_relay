@@ -72,3 +72,15 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             await self.relay.deliver({**self.event, "source": "same-device"})
         )
         self.handler.assert_not_awaited()
+
+    def test_device_routes_are_explicit_and_publish_to_exact_inbox(self):
+        plugin = self.module.CloudRelay(
+            self.context,
+            {
+                "url": "https://relay.example.com/cloud-relay",
+                "devices": ["laptop laptop-inbox Main laptop"],
+            },
+        )
+        self.assertEqual(plugin.device_destination("laptop"), "laptop-inbox")
+        with self.assertRaisesRegex(ValueError, "未配置"):
+            plugin.device_destination("unknown")
